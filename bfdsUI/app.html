@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BFDS FalconEye — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --bg-deep:#040810;--bg-panel:#07101f;--bg-card:#0b1528;--bg-row:#0d1a30;
+      --border:#1a2f52;--border-glow:#1e4a8a;
+      --accent:#0f6fff;--accent-dim:#0a4db5;--accent-glow:rgba(15,111,255,0.15);
+      --danger:#ff3a3a;--dbg:rgba(255,58,58,0.1);--dbr:rgba(255,58,58,0.25);
+      --warn:#ffb700;--wbg:rgba(255,183,0,0.1);--wbr:rgba(255,183,0,0.25);
+      --ok:#00d97e;--obg:rgba(0,217,126,0.08);--obr:rgba(0,217,126,0.2);
+      --text-primary:#e8eef8;--text-muted:#5a7096;--text-label:#8ba3c4;
+      --mono:'Share Tech Mono',monospace;--display:'Rajdhani',sans-serif;--body:'DM Sans',sans-serif;
+      --sb:220px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;background:var(--bg-deep);color:var(--text-primary);font-family:var(--body);overflow:hidden}
+    .bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(15,111,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(15,111,255,0.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    /* ── App layout ── */
+    .app{position:relative;z-index:1;display:flex;height:100vh}
+    /* ── Sidebar ── */
+    .sb{width:var(--sb);flex-shrink:0;background:var(--bg-panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;z-index:10}
+    .sb-logo{padding:18px 16px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+    .logo-row{display:flex;align-items:center;gap:10px}
+    .logo-hex{width:32px;height:32px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 16px rgba(15,111,255,0.4)}
+    .logo-hex svg{width:17px;height:17px}
+    .logo-t{font-family:var(--display);font-size:18px;font-weight:700;letter-spacing:0.06em;line-height:1}
+    .logo-s{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:0.1em;margin-top:2px}
+    .sb-user{padding:11px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+    .su-row{display:flex;align-items:center;gap:10px}
+    .su-av{width:30px;height:30px;border-radius:50%;background:rgba(15,111,255,0.2);border:1px solid var(--accent-dim);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;color:var(--accent);flex-shrink:0}
+    .su-name{font-size:12px;font-weight:500;line-height:1.2}
+    .su-role{font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:0.08em;text-transform:uppercase}
+    .sb-nav{flex:1;overflow-y:auto;padding:10px 0;scrollbar-width:none}.sb-nav::-webkit-scrollbar{display:none}
+    .ns{padding:7px 14px 3px;font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:0.12em;text-transform:uppercase}
+    .ni{display:flex;align-items:center;gap:10px;padding:8px 14px;cursor:pointer;transition:all 0.15s;border-left:2px solid transparent;color:var(--text-muted);font-size:13px}
+    .ni svg{width:14px;height:14px;flex-shrink:0;opacity:0.55;transition:opacity 0.15s}
+    .ni:hover{background:rgba(15,111,255,0.05);color:var(--text-label)}.ni:hover svg{opacity:0.85}
+    .ni.active{background:rgba(15,111,255,0.1);color:var(--accent);border-left-color:var(--accent)}.ni.active svg{opacity:1}
+    .nbadge{margin-left:auto;background:var(--danger);color:#fff;font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:10px}
+    .sb-foot{padding:11px 14px;border-top:1px solid var(--border);flex-shrink:0}
+    .sb-status{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;color:var(--text-muted)}
+    .sdot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok);animation:pulse 2s ease-in-out infinite;flex-shrink:0}
+    .logout{display:flex;align-items:center;gap:8px;padding:8px 0;margin-top:8px;color:var(--text-muted);font-size:12px;cursor:pointer;transition:color 0.15s}.logout:hover{color:var(--danger)}.logout svg{width:14px;height:14px}
+    /* ── Main ── */
+    .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+    .topbar{height:50px;border-bottom:1px solid var(--border);background:rgba(7,16,31,0.85);backdrop-filter:blur(8px);display:flex;align-items:center;padding:0 22px;gap:14px;flex-shrink:0;z-index:5}
+    .pg-title{font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:0.04em;flex:1}
+    .pg-title span{color:var(--accent)}
+    .tb-actions{display:flex;align-items:center;gap:10px}
+    .tbb{display:flex;align-items:center;gap:6px;padding:6px 13px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text-label);font-family:var(--mono);font-size:11px;cursor:pointer;transition:all 0.15s;letter-spacing:0.06em}
+    .tbb svg{width:13px;height:13px}.tbb:hover{border-color:var(--accent-dim);color:var(--accent);background:var(--accent-glow)}
+    .tbb.pri{background:var(--accent);border-color:var(--accent);color:#fff}.tbb.pri:hover{background:#1a7aff;box-shadow:0 0 16px rgba(15,111,255,0.3)}
+    .clk{font-family:var(--mono);font-size:11px;color:var(--text-muted)}
+    .content{flex:1;overflow-y:auto;padding:22px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+    .content::-webkit-scrollbar{width:4px}.content::-webkit-scrollbar-track{background:transparent}.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+    /* ── Pages ── */
+    .pg{display:none}.pg.active{display:block}
+    /* ── Stat cards ── */
+    .sg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+    .sc{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:18px;position:relative;overflow:hidden;transition:border-color 0.2s}
+    .sc:hover{border-color:var(--border-glow)}.sc::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent-dim),transparent);opacity:0.5}
+    .sc-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+    .sc-icon svg{width:17px;height:17px}
+    .ic-b{background:rgba(15,111,255,0.15)}.ic-r{background:rgba(255,58,58,0.12)}.ic-g{background:rgba(0,217,126,0.1)}.ic-y{background:rgba(255,183,0,0.1)}
+    .sv{font-family:var(--display);font-size:26px;font-weight:700;line-height:1;margin-bottom:4px}
+    .sv.b{color:var(--accent)}.sv.r{color:#ff6b6b}.sv.g{color:var(--ok)}.sv.y{color:var(--warn)}
+    .sl{font-size:12px;color:var(--text-muted);margin-bottom:4px}
+    .st{font-family:var(--mono);font-size:10px;color:var(--text-muted)}.st.up{color:var(--ok)}.st.dn{color:var(--danger)}
+    /* ── Section header ── */
+    .sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .stit{font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:0.04em;display:flex;align-items:center;gap:8px}
+    .stit::before{content:'';width:3px;height:15px;background:var(--accent);border-radius:2px}
+    /* ── Table wrapper ── */
+    .tw{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:22px}
+    .tt{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .sb-inp{display:flex;align-items:center;gap:8px;background:rgba(4,8,16,0.6);border:1px solid var(--border);border-radius:6px;padding:7px 11px;flex:1;min-width:180px}
+    .sb-inp input{background:none;border:none;outline:none;color:var(--text-primary);font-family:var(--mono);font-size:12px;width:100%}
+    .sb-inp input::placeholder{color:var(--text-muted)}.sb-inp svg{width:13px;height:13px;color:var(--text-muted);flex-shrink:0}
+    .fsel{background:rgba(4,8,16,0.6);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text-label);font-family:var(--mono);font-size:11px;outline:none;cursor:pointer}.fsel option{background:var(--bg-card)}
+    table{width:100%;border-collapse:collapse}
+    thead tr{background:rgba(4,8,16,0.4);border-bottom:1px solid var(--border)}
+    th{padding:9px 13px;text-align:left;font-family:var(--mono);font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;font-weight:400;white-space:nowrap}
+    tbody tr{border-bottom:1px solid rgba(26,47,82,0.4);transition:background 0.1s;cursor:pointer}
+    tbody tr:last-child{border-bottom:none}.tbody tr:hover{background:rgba(15,111,255,0.04)}
+    td{padding:10px 13px;font-size:13px;color:var(--text-label);vertical-align:middle}
+    td.mo{font-family:var(--mono);font-size:11px}.td.bo{color:var(--text-primary);font-weight:500}
+    .tfoot{padding:11px 14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+    .ti{font-family:var(--mono);font-size:11px;color:var(--text-muted)}
+    /* ── Badges ── */
+    .b{display:inline-flex;align-items:center;padding:3px 8px;border-radius:4px;font-family:var(--mono);font-size:10px;letter-spacing:0.04em;white-space:nowrap}
+    .b-hi{background:var(--dbg);color:#ff7070;border:1px solid var(--dbr)}
+    .b-me{background:var(--wbg);color:var(--warn);border:1px solid var(--wbr)}
+    .b-ok{background:var(--obg);color:var(--ok);border:1px solid var(--obr)}
+    .b-bl{background:var(--accent-glow);color:var(--accent);border:1px solid rgba(15,111,255,0.3)}
+    .b-mu{background:rgba(90,112,150,0.1);color:var(--text-muted);border:1px solid rgba(90,112,150,0.2)}
+    /* ── Two/three col ── */
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:22px}
+    .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:22px}
+    /* ── Chart ── */
+    .cbox{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:18px;overflow:hidden}
+    .ctit{font-family:var(--display);font-size:13px;font-weight:600;letter-spacing:0.04em;margin-bottom:14px;color:var(--text-label)}
+    .mini-chart{height:110px;display:flex;align-items:flex-end;gap:4px}
+    .bar{flex:1;border-radius:3px 3px 0 0;min-height:4px;position:relative;cursor:pointer;transition:opacity 0.2s}
+    .bar:hover{opacity:0.7}.bar-val{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:9px;color:var(--text-muted);white-space:nowrap;opacity:0;transition:opacity 0.2s}.bar:hover .bar-val{opacity:1}
+    /* ── Rule cards ── */
+    .rc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+    .rc{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:18px;position:relative;overflow:hidden}
+    .rc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+    .rc.r1::before{background:linear-gradient(90deg,var(--danger),transparent)}
+    .rc.r2::before{background:linear-gradient(90deg,var(--warn),transparent)}
+    .rc.r3::before{background:linear-gradient(90deg,var(--accent),transparent)}
+    .rc-num{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:0.1em;margin-bottom:6px}
+    .rc-title{font-family:var(--display);font-size:14px;font-weight:700;margin-bottom:5px}
+    .rc-desc{font-size:12px;color:var(--text-muted);line-height:1.6;margin-bottom:12px}
+    .rc-stat{font-family:var(--mono);font-size:11px}.rc-stat span{color:var(--accent)}
+    /* ── Alert feed ── */
+    .af{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
+    .ai{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:border-color 0.15s}
+    .ai:hover{border-color:var(--border-glow)}.ai.ai-hi{border-left:3px solid var(--danger)}.ai.ai-me{border-left:3px solid var(--warn)}.ai.ai-lo{border-left:3px solid var(--ok)}
+    .ai-body{flex:1}.ai-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+    .ai-desc{font-size:13px;color:var(--text-primary);margin-bottom:2px}.ai-meta{font-family:var(--mono);font-size:10px;color:var(--text-muted)}
+    .ai-time{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text-muted);flex-shrink:0}
+    /* ── Report cards ── */
+    .rpg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .rpc{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:18px;cursor:pointer;transition:border-color 0.2s}.rpc:hover{border-color:var(--border-glow)}
+    .rpi{width:38px;height:38px;border-radius:8px;background:var(--accent-glow);border:1px solid rgba(15,111,255,0.25);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+    .rpi svg{width:19px;height:19px;color:var(--accent)}
+    .rpn{font-family:var(--display);font-size:14px;font-weight:700;margin-bottom:4px}
+    .rpd{font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:10px}
+    .rpm{font-family:var(--mono);font-size:10px;color:var(--text-muted)}
+    /* ── Modal ── */
+    .overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(4,8,16,0.88);backdrop-filter:blur(4px);align-items:center;justify-content:center}
+    .overlay.open{display:flex}
+    .modal{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;width:580px;max-width:92vw;max-height:88vh;overflow-y:auto;box-shadow:0 40px 100px rgba(0,0,0,0.7);animation:mIn 0.22s ease}
+    @keyframes mIn{from{opacity:0;transform:scale(0.96)}to{opacity:1;transform:scale(1)}}
+    .mh{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg-card);z-index:1}
+    .mh-title{font-family:var(--display);font-size:17px;font-weight:700}
+    .mc{background:none;border:1px solid var(--border);border-radius:6px;padding:5px 10px;color:var(--text-muted);cursor:pointer;font-family:var(--mono);font-size:11px;transition:all 0.15s}.mc:hover{border-color:var(--danger);color:var(--danger)}
+    .mb{padding:22px}
+    .dg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+    .di label{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;display:block;margin-bottom:4px}
+    .di span{font-size:13px;color:var(--text-primary)}.di span.mo{font-family:var(--mono);font-size:11px}
+    .di.full{grid-column:1/-1}
+    /* ── Form ── */
+    .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .ff{display:flex;flex-direction:column;gap:5px}.ff.full{grid-column:1/-1}
+    .ff label{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase}
+    .ff input,.ff select,.ff textarea{background:rgba(4,8,16,0.6);border:1px solid var(--border);border-radius:6px;padding:9px 11px;color:var(--text-primary);font-family:var(--mono);font-size:12px;outline:none;transition:border-color 0.2s;resize:none}
+    .ff input:focus,.ff select:focus,.ff textarea:focus{border-color:var(--accent-dim);box-shadow:0 0 0 3px var(--accent-glow)}
+    .ff select option{background:var(--bg-card)}
+    .fa{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+    .btn-c{padding:9px 18px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text-muted);font-family:var(--mono);font-size:12px;cursor:pointer;transition:all 0.15s}.btn-c:hover{border-color:var(--text-muted);color:var(--text-label)}
+    .btn-s{padding:9px 22px;border:none;border-radius:6px;background:var(--accent);color:#fff;font-family:var(--display);font-size:14px;font-weight:700;letter-spacing:0.06em;cursor:pointer;transition:all 0.2s}.btn-s:hover{background:#1a7aff;box-shadow:0 0 16px rgba(15,111,255,0.3)}
+    /* ── Map ── */
+    .map-box{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;height:300px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background-image:repeating-linear-gradient(0deg,rgba(15,111,255,0.02) 0,rgba(15,111,255,0.02) 1px,transparent 1px,transparent 40px),repeating-linear-gradient(90deg,rgba(15,111,255,0.02) 0,rgba(15,111,255,0.02) 1px,transparent 1px,transparent 40px)}
+    .map-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-glow),0 0 16px var(--accent)}
+    *{scrollbar-width:thin;scrollbar-color:var(--border) transparent}*::-webkit-scrollbar{width:4px;height:4px}*::-webkit-scrollbar-track{background:transparent}*::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+  </style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="app">
+
+<!-- ════════════ SIDEBAR ════════════ -->
+<aside class="sb">
+  <div class="sb-logo">
+    <div class="logo-row">
+      <div class="logo-hex"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+      <div><div class="logo-t">BFDS</div><div class="logo-s">FALCONEYE v2.0</div></div>
+    </div>
+  </div>
+  <div class="sb-user">
+    <div class="su-row">
+      <div class="su-av" id="avInit">SA</div>
+      <div><div class="su-name" id="suName">admin.primary</div><div class="su-role" id="suRole">super_admin</div></div>
+    </div>
+  </div>
+  <nav class="sb-nav">
+    <div class="ns">Overview</div>
+    <div class="ni active" data-page="dashboard" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</div>
+
+    <div class="ns">Monitoring</div>
+    <div class="ni" data-page="transactions" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Transactions</div>
+    <div class="ni" data-page="alerts" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>Alerts<span class="nbadge" id="alertBadge">4</span></div>
+    <div class="ni" data-page="audit" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Transaction Audit</div>
+
+    <div class="ns">Data</div>
+    <div class="ni" data-page="users" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Users</div>
+    <div class="ni" data-page="cards" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Cards</div>
+    <div class="ni" data-page="merchants" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Merchants</div>
+
+    <div class="ns">Security</div>
+    <div class="ni" data-page="devices" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>User Devices</div>
+    <div class="ni" data-page="locations" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Known Locations</div>
+    <div class="ni" data-page="auth" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Authentication</div>
+    <div class="ni" data-page="auth-log" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Auth Audit Log</div>
+
+    <div class="ns">Analytics</div>
+    <div class="ni" data-page="reports" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Reports</div>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-status"><div class="sdot"></div>All systems nominal</div>
+    <div class="logout" onclick="location.href='login.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sign out</div>
+  </div>
+</aside>
+
+<!-- ════════════ MAIN ════════════ -->
+<div class="main">
+  <div class="topbar">
+    <div class="pg-title" id="pgTitle">Dashboard <span>Overview</span></div>
+    <div class="tb-actions">
+      <div class="clk" id="clk"></div>
+      <button class="tbb" onclick="refreshData()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>Refresh</button>
+      <button class="tbb pri" id="addBtn" onclick="openAdd()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span id="addTxt">New</span></button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="pg active" id="pg-dashboard">
+      <div class="sg">
+        <div class="sc"><div class="sc-icon ic-b"><svg viewBox="0 0 24 24" fill="none" stroke="#0f6fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="sv b">-</div><div class="sl">Total Transactions</div><div class="st">Across all users in DB</div></div>
+        <div class="sc"><div class="sc-icon ic-r"><svg viewBox="0 0 24 24" fill="none" stroke="#ff3a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div class="sv r">-</div><div class="sl">Active Alerts</div><div class="st">Loading...</div></div>
+        <div class="sc"><div class="sc-icon ic-g"><svg viewBox="0 0 24 24" fill="none" stroke="#00d97e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="sv g">-</div><div class="sl">Users (users table)</div><div class="st">Loading...</div></div>
+        <div class="sc"><div class="sc-icon ic-y"><svg viewBox="0 0 24 24" fill="none" stroke="#ffb700" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="sv y">-</div><div class="sl">Blacklisted Merchants</div><div class="st">is_blacklisted = 1</div></div>
+      </div>
+
+      <div class="two">
+        <div>
+          <div class="sh"><div class="stit">Transaction Amount by Rule Trigger</div></div>
+          <div class="cbox">
+            <div class="mini-chart" id="barChart"></div>
+            <div style="display:flex;justify-content:space-between;margin-top:6px;padding:0 2px">
+              <span style="font-family:var(--mono);font-size:9px;color:var(--text-muted)">Normal×4</span>
+              <span style="font-family:var(--mono);font-size:9px;color:var(--text-muted)">Rule1×2</span>
+              <span style="font-family:var(--mono);font-size:9px;color:var(--text-muted)">Rule2×5</span>
+              <span style="font-family:var(--mono);font-size:9px;color:var(--text-muted)">Rule3×2</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="sh"><div class="stit">Alerts by Type (alert_type)</div></div>
+          <div class="cbox" id="alertsByType">
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:12px;color:var(--text-label)">impossible_travel</span><span style="font-family:var(--mono);font-size:11px;color:var(--danger)" id="count-impossible_travel">-</span></div><div style="height:5px;background:rgba(26,47,82,0.6);border-radius:3px"><div style="height:100%;width:0%;background:var(--danger);border-radius:3px" id="bar-impossible_travel"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:12px;color:var(--text-label)">structuring_aml</span><span style="font-family:var(--mono);font-size:11px;color:var(--warn)" id="count-structuring_aml">-</span></div><div style="height:5px;background:rgba(26,47,82,0.6);border-radius:3px"><div style="height:100%;width:0%;background:var(--warn);border-radius:3px" id="bar-structuring_aml"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:12px;color:var(--text-label)">blacklisted_merchant</span><span style="font-family:var(--mono);font-size:11px;color:var(--accent)" id="count-blacklisted_merchant">-</span></div><div style="height:5px;background:rgba(26,47,82,0.6);border-radius:3px"><div style="height:100%;width:0%;background:var(--accent);border-radius:3px" id="bar-blacklisted_merchant"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:12px;color:var(--text-label)">high_risk_mcc</span><span style="font-family:var(--mono);font-size:11px;color:var(--accent)" id="count-high_risk_mcc">-</span></div><div style="height:5px;background:rgba(26,47,82,0.6);border-radius:3px"><div style="height:100%;width:0%;background:var(--accent);border-radius:3px" id="bar-high_risk_mcc"></div></div></div>
+              <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;gap:20px">
+                <div><div style="font-family:var(--mono);font-size:16px;color:var(--ok)" id="max-risk-score">-</div><div style="font-size:11px;color:var(--text-muted)">Highest risk_score</div></div>
+                <div><div style="font-family:var(--mono);font-size:16px;color:var(--danger)" id="count-open-alerts">-</div><div style="font-size:11px;color:var(--text-muted)">Status: open</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sh"><div class="stit">Recent Fraud Alerts</div><div><button class="tbb" onclick="nav(document.querySelector('[data-page=alerts]'))">View all</button></div></div>
+      <div class="af" id="dashAlerts"></div>
+    </div>
+
+    <!-- ═══ TRANSACTIONS ═══ -->
+    <div class="pg" id="pg-transactions">
+      <div class="tw">
+        <div class="tt">
+          <div class="sb-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search transaction_id, user, merchant, ip_address…" oninput="filt('txnTbl',this.value)"/></div>
+          <!-- GET /api/transactions?status=&rule= -->
+          <select class="fsel" onchange="filt('txnTbl',this.value)"><option value="">All Status</option><option>completed</option><option>pending</option><option>declined</option><option>reversed</option></select>
+          <select class="fsel"><option>All Rules</option><option>Rule 1 — impossible_travel</option><option>Rule 2 — structuring_aml</option><option>Rule 3 — blacklisted_merchant</option></select>
+        </div>
+        <!-- Columns match transactions table exactly -->
+        <table id="txnTbl">
+          <thead><tr><th>transaction_id</th><th>user_id</th><th>card_id</th><th>merchant_name</th><th>transaction_amount</th><th>currency_code</th><th>merchant_country</th><th>is_online</th><th>ip_address</th><th>transaction_timestamp</th><th>transaction_status</th></tr></thead>
+          <tbody id="txnBody"></tbody>
+        </table>
+        <div class="tfoot"><span class="ti" id="txnInfo"></span></div>
+      </div>
+    </div>
+
+    <!-- ═══ ALERTS ═══ -->
+    <div class="pg" id="pg-alerts">
+      <div class="rc-grid">
+        <div class="rc r1"><div class="rc-num">RULE 01 · impossible_travel</div><div class="rc-title">Geographic Impossibility</div><div class="rc-desc">Haversine distance &gt; 500 km between consecutive card transactions within &lt; 60 minutes.</div><div class="rc-stat">Triggers in DB: <span>1</span> · risk_score: <span>9.80</span></div></div>
+        <div class="rc r2"><div class="rc-num">RULE 02 · structuring_aml</div><div class="rc-title">Structured Transactions (AML)</div><div class="rc-desc">3+ transactions between $2,000–$3,000 by same user within 60-minute rolling window — smurfing detection.</div><div class="rc-stat">Triggers in DB: <span>1</span> · risk_score: <span>9.50</span></div></div>
+        <div class="rc r3"><div class="rc-num">RULE 03 · blacklisted_merchant / high_risk_mcc</div><div class="rc-title">Blacklisted Merchant / High-Risk MCC</div><div class="rc-desc">is_blacklisted=1 OR MCC IN (6051,7995,4829,6010,6011). Unknown device amplifies risk_score.</div><div class="rc-stat">Triggers in DB: <span>2</span> · max risk_score: <span>9.95</span></div></div>
+      </div>
+      <div class="tw">
+        <div class="tt">
+          <div class="sb-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search alert_id, user, alert_type, message…" oninput="filt('alertTbl',this.value)"/></div>
+          <!-- GET /api/alerts?status=&type= -->
+          <select class="fsel"><option>All alert_status</option><option>open</option><option>acknowledged</option><option>false_positive</option><option>confirmed_fraud</option></select>
+          <select class="fsel"><option>All alert_type</option><option>impossible_travel</option><option>structuring_aml</option><option>blacklisted_merchant</option><option>high_risk_mcc</option><option>velocity_breach</option><option>unknown_device</option><option>other</option></select>
+        </div>
+        <table id="alertTbl">
+          <thead><tr><th>alert_id</th><th>alert_type</th><th>risk_score</th><th>transaction_id</th><th>card_id</th><th>user_id / name</th><th>alert_message</th><th>created_at</th><th>alert_status</th></tr></thead>
+          <tbody id="alertBody"></tbody>
+        </table>
+        <div class="tfoot"><span class="ti" id="alertInfo"></span></div>
+      </div>
+    </div>
+
+    <!-- ═══ TRANSACTION AUDIT LOG ═══ -->
+    <div class="pg" id="pg-audit">
+      <div class="tw">
+        <div class="tt">
+          <div class="sb-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search transaction_id, changed_by, reason…" oninput="filt('auditTbl',this.value)"/></div>
+        </div>
+        <table id="auditTbl">
+          <thead><tr><th>audit_id</th><th>transaction_id</th><th>previous_status</th><th>new_status</th><th>changed_by</th><th>changed_at</th><th>change_reason</th></tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+        <div class="tfoot"><span class="ti" id="auditInfo"></span></div>
+      </div>
+    </div>
+
+    <!-- ═══ USERS ═══ -->
+    <div class="pg" id="pg-users">
+      <div class="tw">
+        <div class="tt">
+          <div class="sb-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search first_name, last_name, email, country…" oninput="filt('userTbl',this.value)"/></div>
+          <!-- GET /api/users?status=&risk_profile= -->
+          <select class="fsel"><option>All account_status</option><option>active</option><option>suspended</option><option>closed</option></select>
+          <select class="fsel"><option>All risk_profile</option><option>low</option><option>medium</option><option>high</option></select>
+        </div>
+        <table id="userTbl">
+          <thead><tr><th>user_id</th><th>first_name last_name</th><th>email</th><th>phone</th><th>country_iso_code</th><th>risk_profile</th><th>account_status</th><th>account_created_at</th><th>registration_ip_address</th></tr></thead>
+          <tbody id="userBody"></tbody>
+        </table>
+        <div class="tfoot"><span class="ti" id="userInfo"></span></div>
+      </div>
+    </div>
+
+    <!-- ═══ CARDS ═══ -->
+    <div class="pg" id="pg-cards">
+      <div class="tw">
+        <div class="tt">
+          <div class="sb-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search card_id, last_four_digits, user…" oninput="filt('cardTbl',this.value)"/></div>
+          <!-- GET /api/cards?type=&status= -->
+          <select class="fsel"><option>All card_type</option><option>credit</option><option>debit</option><option>prepaid</option></select>
+          <select class="fsel"><option>All card_status</option><option>active</option><option>blocked</option><option>expired</option></select>
+        </div>
+        <table id="cardTbl">
+          <thead><tr><th>card_id</th><th>user_id / name</th><th>card_type</th><th>last_four_digits</th><th>card_status</th><th>expiry_date</th><th>issued_date</th><th>daily_limit</th><th>monthly_limit</th><th>reported_lost_at</th></tr></thead>
+          <tbody id="cardBody"></tbody>
+        </table>
+        <div class="tfoot"><span class="ti" id="cardInfo"></span></div>
+      </div>
+    </div>
+
+    <!-- ═══ MERCHANTS ═══ -->
+    <div class="pg" id="pg-merchants">
+      <div class="tw">
+        <div class="tt">
+          <div class="sb-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search merchant_name, mcc_description, country…" oninput="filt('mrcTbl',this.value)"/></div>
+          <!-- GET /api/merchants?blacklisted= -->
+          <select class="fsel"><option>All</option><option value="1">is_blacklisted = 1</option><option value="0">is_blacklisted = 0</option></select>
+          <select class="fsel"><option>All MCC</option><option>5942 — Book Stores</option><option>5411 — Grocery</option><option>6051 — Digital Currency</option><option>5999 — Misc Retail</option><option>7995 — Online Gambling</option><option>4829 — Wire Transfer</option><option>5311 — Dept Stores</option><option>5812 — Restaurants</option></select>
+        </div>
+        <table id="mrcTbl">
+          <thead><tr><th>merchant_id</th><th>merchant_name</th><th>merchant_category_code</th><th>mcc_description</th><th>country_iso_code</th><th>risk_score</th><th>is_blacklisted</th><th>fraud_report_count</th><th>created_at</th></tr></thead>
+          <tbody id="mrcBody"></tbody>
+        </table>
+        <div class="tfoot"><span class="ti" id="mrcInfo"></span></div>
+      </div>
+    </div>
+
+    <!-- ═══ DEVICES ═══ -->
+    <div class="pg" id="pg-devices">
+      <div class="tw">
+        <div class="tt">
+          <div class="sb-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search device_id, user, device_name, os_type…" oninput="filt('devTbl',this.value)"/></div>
+          <!-- GET /api/devices?trusted= -->
+          <select class="fsel"><option>All device_type</option><option>mobile</option><option>laptop</option><option>tablet</option><option>desktop</option><option>unknown</option></select>
+          <select class="fsel"><option>All trust</option><option value="1">is_trusted = 1</option><option value="0">is_trusted = 0</option></select>
+        </div>
+        <table id="devTbl">
+          <thead><tr><th>device_id</th><th>user_id / name</th><th>device_type</th><th>device_name</th><th>os_type</th><th>first_seen</th><th>last_seen</th><th>is_trusted</th></tr></thead>
+          <tbody id="devBody"></tbody>
+        </table>
+        <div class="tfoot"><span class="ti" id="devInfo"></span></div>
+      </div>
+    </div>
+
+    <!-- ═══ KNOWN LOCATIONS ═══ -->
+    <div class="pg" id="pg-locations">
+      <div class="two">
+        <div>
+          <div class="sh"><div class="stit">user_known_locations</div></div>
+          <div class="tw">
+            <div class="tt"><div class="sb-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search user, city, country…" oninput="filt('locTbl',this.value)"/></div></div>
+            <table id="locTbl">
+              <thead><tr><th>location_id</th><th>user_id / name</th><th>city</th><th>country_iso_code</th><th>latitude</th><th>longitude</th><th>frequency_count</th><th>last_transaction_at</th></tr></thead>
+              <tbody id="locBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="sh"><div class="stit">Geographic View</div></div>
+          <div class="map-box">
+            <div class="map-dot"></div>
+            <span style="font-family:var(--mono);font-size:12px;color:var(--text-muted)">Map integration — connect Leaflet / Google Maps</span>
+            <span style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">latitude / longitude columns available via /api/locations</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ AUTHENTICATION ═══ -->
+    <div class="pg" id="pg-auth">
+      <div class="tw">
+        <div class="tt">
+          <div class="sb-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search employee_id, username, role, email…" oninput="filt('authTbl',this.value)"/></div>
+          <!-- GET /api/authentication?role=&active= -->
+          <select class="fsel"><option>All role</option><option>super_admin</option><option>compliance_officer</option><option>bank_employee</option></select>
+          <select class="fsel"><option>All status</option><option value="1">is_active = 1</option><option value="0">is_active = 0</option></select>
+        </div>
+        <table id="authTbl">
+          <thead><tr><th>auth_id</th><th>employee_id</th><th>username</th><th>role</th><th>email</th><th>mfa_enabled</th><th>failed_attempts</th><th>last_login_at</th><th>must_change_pwd</th><th>is_active</th><th>account_health</th></tr></thead>
+          <tbody id="authBody"></tbody>
+        </table>
+        <div class="tfoot"><span class="ti" id="authInfo"></span></div>
+      </div>
+    </div>
+
+    <!-- ═══ AUTH AUDIT LOG ═══ -->
+    <div class="pg" id="pg-auth-log">
+      <div class="tw">
+        <div class="tt">
+          <div class="sb-inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search employee_id, username, event_type, ip_address…" oninput="filt('aalTbl',this.value)"/></div>
+          <!-- GET /api/auth/audit-log?status=&event_type= -->
+          <select class="fsel"><option>All login_status</option><option>success</option><option>failure</option></select>
+          <select class="fsel"><option>All event_type</option><option>login_success</option><option>login_failure</option><option>account_locked</option><option>account_unlocked</option><option>logout</option><option>session_expired</option><option>password_changed</option><option>mfa_success</option><option>mfa_failure</option><option>username_not_found</option><option>inactive_account</option><option>forced_logout</option></select>
+        </div>
+        <table id="aalTbl">
+          <thead><tr><th>log_id</th><th>employee_id</th><th>username_attempted</th><th>event_type</th><th>login_status</th><th>failure_reason</th><th>ip_address</th><th>geo_country/city</th><th>mfa_used</th><th>event_timestamp</th><th>notes</th></tr></thead>
+          <tbody id="aalBody"></tbody>
+        </table>
+        <div class="tfoot"><span class="ti" id="aalInfo"></span></div>
+      </div>
+    </div>
+
+    <!-- ═══ REPORTS ═══ -->
+    <div class="pg" id="pg-reports">
+      <div class="sg">
+        <div class="sc"><div class="sc-icon ic-b"><svg viewBox="0 0 24 24" fill="none" stroke="#0f6fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div class="sv b">9</div><div class="sl">Flagged Transactions</div><div class="st">Rules 1+2+3 combined</div></div>
+        <div class="sc"><div class="sc-icon ic-r"><svg viewBox="0 0 24 24" fill="none" stroke="#ff3a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="sv r">$29,550</div><div class="sl">Value at Risk (open)</div><div class="st dn">Across 3 open alerts</div></div>
+        <div class="sc"><div class="sc-icon ic-g"><svg viewBox="0 0 24 24" fill="none" stroke="#00d97e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div class="sv g">2</div><div class="sl">Reversals (audit_log)</div><div class="st up">system + manual</div></div>
+        <div class="sc"><div class="sc-icon ic-y"><svg viewBox="0 0 24 24" fill="none" stroke="#ffb700" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="sv y">9.95</div><div class="sl">Max risk_score (alerts)</div><div class="st">DarkWebShop · TXN-8</div></div>
+      </div>
+      <div class="sh"><div class="stit">Available Reports</div></div>
+      <div class="rpg">
+        <div class="rpc" onclick="runReport('rule1-geo')"><div class="rpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div><div class="rpn">Rule 1 — Geo Impossibility</div><div class="rpd">Haversine distance report for all card pairs with &gt;500 km gap in &lt;60 min. Calls Section B query.</div><div class="rpm">Script 3 · Section B · VIEW_A4</div></div>
+        <div class="rpc" onclick="runReport('rule2-aml')"><div class="rpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="rpn">Rule 2 — AML Structuring</div><div class="rpd">Users with 3+ transactions $2K–$3K in 60-min window. Smurfing / layering detection. Section C query.</div><div class="rpm">Script 3 · Section C · T-SQL fallback</div></div>
+        <div class="rpc" onclick="runReport('rule3-merchant')"><div class="rpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><div class="rpn">Rule 3 — Blacklisted / High-Risk MCC</div><div class="rpd">All transactions at is_blacklisted=1 or MCC 6051,7995,4829,6010,6011. Section D query.</div><div class="rpm">Script 3 · Section D</div></div>
+        <div class="rpc" onclick="runReport('compliance-summary')"><div class="rpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div><div class="rpn">Compliance Officer View (E2)</div><div class="rpd">alerts + transaction_audit_log joined. Section E2 — restricted to compliance_officer role via RLS.</div><div class="rpm">Script 3 · Section E2</div></div>
+        <div class="rpc" onclick="runReport('alert-summary')"><div class="rpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div><div class="rpn">Alert Summary by Type (F1)</div><div class="rpd">COUNT, confirmed, open, avg_risk_score grouped by alert_type. Section F1 dashboard query.</div><div class="rpm">Script 3 · Section F1</div></div>
+        <div class="rpc" onclick="runReport('auth-audit')"><div class="rpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="rpn">Auth Audit Log Report (V2/V3)</div><div class="rpd">Failed logins, suspicious foreign IPs, account lockout events from authentication_audit_log.</div><div class="rpm">Script 4 · Views V2, V3, V5</div></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ════ DETAIL MODAL ════ -->
+<div class="overlay" id="detModal"><div class="modal">
+  <div class="mh"><div class="mh-title" id="detTitle">Record</div><button class="mc" onclick="closeM('detModal')">✕ Close</button></div>
+  <div class="mb" id="detBody"></div>
+</div></div>
+
+<!-- ════ ADD MODAL ════ -->
+<div class="overlay" id="addModal"><div class="modal">
+  <div class="mh"><div class="mh-title" id="addTitle">Add</div><button class="mc" onclick="closeM('addModal')">✕ Close</button></div>
+  <div class="mb" id="addBody"></div>
+</div></div>
+
+<script>
+/* ── Clock ── */
+function tick(){document.getElementById('clk').textContent=new Date().toUTCString().slice(0,25)+' UTC'}
+tick();setInterval(tick,1000);
+
+/* ── Session info ── */
+const ROLE=sessionStorage.getItem('bfds_role')||'super_admin';
+const UNAME=sessionStorage.getItem('bfds_user')||'admin.primary';
+document.getElementById('suName').textContent=UNAME;
+document.getElementById('suRole').textContent=ROLE;
+document.getElementById('avInit').textContent=UNAME.slice(0,2).toUpperCase();
+
+/* ── Role-based navigation filtering ── */
+function applyRoleBasedAccess(){
+  const role=sessionStorage.getItem('bfds_role')||'super_admin';
+  
+  // Define allowed pages per role
+  const rolePermissions={
+    super_admin: ['dashboard','transactions','alerts','audit','users','cards','merchants','devices','locations','auth','auth-log','reports'],
+    compliance_officer: ['dashboard','transactions','alerts','audit','users','cards','merchants','reports'],
+    bank_employee: ['dashboard','transactions','alerts','reports']
+  };
+  
+  const allowedPages=rolePermissions[role]||rolePermissions['super_admin'];
+  
+  // Hide navigation items not in allowed list
+  document.querySelectorAll('.ni[data-page]').forEach(item=>{
+    const page=item.dataset.page;
+    if(!allowedPages.includes(page)){
+      item.style.display='none';
+    }
+  });
+  
+  // Hide section headers if all items in section are hidden
+  document.querySelectorAll('.ns').forEach(header=>{
+    const nextElement=header.nextElementSibling;
+    if(nextElement&&nextElement.classList.contains('ni')&&nextElement.style.display==='none'){
+      // Check if all items in this section are hidden
+      let allHidden=true;
+      let sibling=header.nextElementSibling;
+      while(sibling&&sibling.classList.contains('ni')){
+        if(sibling.style.display!=='none'){
+          allHidden=false;
+          break;
+        }
+        sibling=sibling.nextElementSibling;
+      }
+      if(allHidden) header.style.display='none';
+    }
+  });
+  
+  // If current page is not allowed, redirect to dashboard
+  const currentPage=document.querySelector('.ni.active')?.dataset.page;
+  if(currentPage&&!allowedPages.includes(currentPage)){
+    document.querySelector('[data-page="dashboard"]').click();
+  }
+}
+
+/* ═══════════════════════════════════════════
+   MOCK DATA — mirrors SQL INSERT statements
+   from Script 2 (BankFraudDetection_DataInsertion.sql)
+   and Script 5 (Authentication_SampleData.sql)
+   ═══════════════════════════════════════════ */
+
+// Data will be loaded from database via API
+
+/* ── Helpers ── */
+function b(txt,cls){return`<span class="b ${cls}">${txt}</span>`}
+function bStatus(v){
+  const m={
+    // transaction_status
+    completed:'b-ok',reversed:'b-hi',declined:'b-hi',pending:'b-me',
+    // alert_status
+    open:'b-hi',acknowledged:'b-me',false_positive:'b-mu',confirmed_fraud:'b-hi',
+    // alert_type
+    impossible_travel:'b-hi',structuring_aml:'b-me',blacklisted_merchant:'b-hi',high_risk_mcc:'b-me',velocity_breach:'b-me',unknown_device:'b-me',other:'b-mu',
+    // risk_profile / account_status
+    low:'b-ok',medium:'b-me',high:'b-hi',active:'b-ok',suspended:'b-hi',closed:'b-mu',
+    // card_status
+    blocked:'b-hi',expired:'b-mu',
+    // trust
+    '1':'b-ok','0':'b-hi',
+    // auth role
+    super_admin:'b-bl',compliance_officer:'b-me',bank_employee:'b-ok',
+    // login_status
+    success:'b-ok',failure:'b-hi',
+    // event_type
+    login_success:'b-ok',login_failure:'b-hi',account_locked:'b-hi',account_unlocked:'b-ok',logout:'b-mu',session_expired:'b-mu',password_changed:'b-bl',mfa_success:'b-ok',mfa_failure:'b-hi',username_not_found:'b-hi',inactive_account:'b-hi',forced_logout:'b-me',
+    // generic
+    'Rule 1':'b-hi','Rule 2':'b-me','Rule 3':'b-bl','—':'b-mu',
+    Yes:'b-hi',No:'b-ok',
+  };
+  return b(v, m[v]||'b-mu');
+}
+function filt(id,q){document.querySelectorAll(`#${id} tbody tr`).forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q.toLowerCase())?'':'none')}
+
+/* ── Render tables ── */
+function initTables(){
+  // Transactions
+  const tb=document.getElementById('txnBody');
+  tb.innerHTML=TXNS.map(t=>`<tr onclick="showDet('txn',${t.tid})">
+    <td class="mo" style="color:var(--text-primary)">${t.tid}</td>
+    <td class="mo">${t.uid} · ${USERS.find(u=>u.user_id===t.uid)?.first_name||''}</td>
+    <td class="mo">${t.cid}</td>
+    <td style="color:var(--text-primary)">${t.merchant}</td>
+    <td style="color:var(--ok);font-weight:500">$${t.amount.toLocaleString()}</td>
+    <td class="mo">${t.cur}</td>
+    <td class="mo">${t.mc}</td>
+    <td>${t.online?b('online','b-bl'):b('in-store','b-mu')}</td>
+    <td class="mo" style="font-size:10px">${t.ip}</td>
+    <td class="mo" style="font-size:10px">${t.ts}</td>
+    <td>${bStatus(t.status)}</td></tr>`).join('');
+  document.getElementById('txnInfo').textContent=`${TXNS.length} records — GET /api/transactions`;
+
+  // Alerts
+  document.getElementById('alertBody').innerHTML=ALERTS.map(a=>`<tr onclick="showDet('alert',${a.alert_id})">
+    <td class="mo" style="color:var(--text-primary)">${a.alert_id}</td>
+    <td>${bStatus(a.alert_type)}</td>
+    <td style="font-family:var(--mono);font-size:12px;color:${a.risk_score>=9?'#ff6b6b':a.risk_score>=8?'var(--warn)':'var(--ok)'}">${a.risk_score}</td>
+    <td class="mo">${a.transaction_id??'NULL'}</td>
+    <td class="mo">${a.card_id}</td>
+    <td style="color:var(--text-primary)">${a.user_id} · ${a.user_name}</td>
+    <td style="font-size:11px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.alert_message}</td>
+    <td class="mo" style="font-size:10px">${a.created_at}</td>
+    <td>${bStatus(a.alert_status)}</td></tr>`).join('');
+  document.getElementById('alertInfo').textContent=`${ALERTS.length} records — GET /api/alerts`;
+
+  // Transaction audit log
+  document.getElementById('auditBody').innerHTML=AUDIT.map(a=>`<tr>
+    <td class="mo">${a.audit_id}</td><td class="mo" style="color:var(--text-primary)">${a.transaction_id}</td>
+    <td>${bStatus(a.previous_status)}</td><td>${bStatus(a.new_status)}</td>
+    <td class="mo" style="font-size:11px">${a.changed_by}</td>
+    <td class="mo" style="font-size:10px">${a.changed_at}</td>
+    <td style="font-size:11px;color:var(--text-label)">${a.change_reason}</td></tr>`).join('');
+  document.getElementById('auditInfo').textContent=`${AUDIT.length} records — GET /api/transactions/audit-log`;
+
+  // Users
+  document.getElementById('userBody').innerHTML=USERS.map(u=>`<tr onclick="showDet('user',${u.user_id})">
+    <td class="mo" style="color:var(--text-primary)">${u.user_id}</td>
+    <td style="color:var(--text-primary);font-weight:500">${u.first_name} ${u.last_name}</td>
+    <td class="mo" style="font-size:11px">${u.email}</td>
+    <td class="mo" style="font-size:11px">${u.phone}</td>
+    <td class="mo">${u.country_iso_code}</td>
+    <td>${bStatus(u.risk_profile)}</td>
+    <td>${bStatus(u.account_status)}</td>
+    <td class="mo" style="font-size:10px">${u.account_created_at}</td>
+    <td class="mo" style="font-size:10px">${u.registration_ip_address}</td></tr>`).join('');
+  document.getElementById('userInfo').textContent=`${USERS.length} records — GET /api/users`;
+
+  // Cards
+  document.getElementById('cardBody').innerHTML=CARDS.map(c=>`<tr onclick="showDet('card',${c.card_id})">
+    <td class="mo" style="color:var(--text-primary)">${c.card_id}</td>
+    <td style="color:var(--text-primary)">${c.user_id} · ${c.name}</td>
+    <td>${b(c.card_type,'b-bl')}</td>
+    <td class="mo">**** ${c.last_four_digits}</td>
+    <td>${bStatus(c.card_status)}</td>
+    <td class="mo">${c.expiry_date}</td>
+    <td class="mo" style="font-size:10px">${c.issued_date}</td>
+    <td style="color:var(--ok)">$${c.daily_limit.toLocaleString()}</td>
+    <td style="color:var(--ok)">$${c.monthly_limit.toLocaleString()}</td>
+    <td class="mo">${c.reported_lost_at??'—'}</td></tr>`).join('');
+  document.getElementById('cardInfo').textContent=`${CARDS.length} records — GET /api/cards`;
+
+  // Merchants
+  document.getElementById('mrcBody').innerHTML=MERCHANTS.map(m=>`<tr onclick="showDet('merchant',${m.merchant_id})">
+    <td class="mo" style="color:var(--text-primary)">${m.merchant_id}</td>
+    <td style="color:var(--text-primary);font-weight:500">${m.merchant_name}</td>
+    <td class="mo">${m.merchant_category_code}</td>
+    <td style="font-size:12px">${m.mcc_description}</td>
+    <td class="mo">${m.country_iso_code}</td>
+    <td style="font-family:var(--mono);font-size:12px;color:${m.risk_score>=0.8?'#ff6b6b':m.risk_score>=0.5?'var(--warn)':'var(--ok)'}">${m.risk_score}</td>
+    <td>${m.is_blacklisted?b('YES · Rule 3','b-hi'):b('NO','b-ok')}</td>
+    <td class="mo">${m.fraud_report_count}</td>
+    <td class="mo" style="font-size:10px">${m.created_at}</td></tr>`).join('');
+  document.getElementById('mrcInfo').textContent=`${MERCHANTS.length} records — GET /api/merchants`;
+
+  // Devices
+  document.getElementById('devBody').innerHTML=DEVICES.map(d=>`<tr onclick="showDet('device','${d.device_id}')">
+    <td class="mo" style="color:var(--text-primary);font-size:11px">${d.device_id}</td>
+    <td style="color:var(--text-primary)">${d.user_id} · ${d.name}</td>
+    <td>${b(d.device_type,'b-bl')}</td>
+    <td>${d.device_name}</td>
+    <td class="mo">${d.os_type}</td>
+    <td class="mo" style="font-size:10px">${d.first_seen}</td>
+    <td class="mo" style="font-size:10px">${d.last_seen}</td>
+    <td>${d.is_trusted?b('trusted · 1','b-ok'):b('untrusted · 0','b-hi')}</td></tr>`).join('');
+  document.getElementById('devInfo').textContent=`${DEVICES.length} records — GET /api/devices`;
+
+  // Known locations
+  document.getElementById('locBody').innerHTML=LOCS.map(l=>`<tr>
+    <td class="mo">${l.location_id}</td>
+    <td style="color:var(--text-primary)">${l.user_id} · ${l.name}</td>
+    <td>${l.city}</td><td class="mo">${l.country_iso_code}</td>
+    <td class="mo" style="font-size:10px">${l.latitude}</td>
+    <td class="mo" style="font-size:10px">${l.longitude}</td>
+    <td class="mo">${l.frequency_count}</td>
+    <td class="mo" style="font-size:10px">${l.last_transaction_at}</td></tr>`).join('');
+
+  // Authentication
+  document.getElementById('authBody').innerHTML=AUTH.map(a=>{
+    let health='✅ Active';
+    if(!a.is_active) health='🔴 Deactivated';
+    else if(a.locked_until) health='🔒 Locked';
+    else if(a.must_change_password) health='🔑 Must Change';
+    else if(a.failed_attempts>=3) health='⚠ At Risk';
+    return`<tr onclick="showDet('auth',${a.auth_id})">
+    <td class="mo" style="color:var(--text-primary)">${a.auth_id}</td>
+    <td class="mo">${a.employee_id}</td>
+    <td style="color:var(--text-primary);font-weight:500">${a.username}</td>
+    <td>${bStatus(a.role)}</td>
+    <td class="mo" style="font-size:11px">${a.email}</td>
+    <td>${a.mfa_enabled?b('enabled','b-ok'):b('disabled','b-mu')}</td>
+    <td class="mo" style="color:${a.failed_attempts>=5?'var(--danger)':a.failed_attempts>=3?'var(--warn)':'var(--text-muted)'}">${a.failed_attempts}</td>
+    <td class="mo" style="font-size:10px">${a.last_login_at||'Never'}</td>
+    <td>${a.must_change_password?b('YES','b-me'):b('NO','b-mu')}</td>
+    <td>${a.is_active?b('1 · active','b-ok'):b('0 · inactive','b-hi')}</td>
+    <td style="font-size:11px">${health}</td></tr>`;
+  }).join('');
+  document.getElementById('authInfo').textContent=`${AUTH.length} records — GET /api/authentication`;
+
+  // Auth audit log
+  document.getElementById('aalBody').innerHTML=AAL.map(a=>`<tr>
+    <td class="mo">${a.log_id}</td>
+    <td class="mo" style="font-size:11px">${a.employee_id||'NULL'}</td>
+    <td class="mo" style="color:var(--text-primary)">${a.username_attempted}</td>
+    <td>${bStatus(a.event_type)}</td>
+    <td>${bStatus(a.login_status)}</td>
+    <td class="mo" style="font-size:10px;color:var(--danger)">${a.failure_reason||'—'}</td>
+    <td class="mo" style="font-size:11px">${a.ip_address}</td>
+    <td class="mo">${a.geo_country} · ${a.geo_city}</td>
+    <td>${a.mfa_used?b('YES','b-ok'):b('NO','b-mu')}</td>
+    <td class="mo" style="font-size:10px">${a.event_timestamp}</td>
+    <td style="font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-label)">${a.notes}</td></tr>`).join('');
+  document.getElementById('aalInfo').textContent=`${AAL.length} records — GET /api/auth/audit-log`;
+}
+
+/* ── Dashboard ── */
+function initDash(){
+  document.getElementById('dashAlerts').innerHTML=ALERTS.map(a=>`
+    <div class="ai ${a.risk_score>=9.5?'ai-hi':a.risk_score>=8.5?'ai-me':'ai-lo'}" onclick="nav(document.querySelector('[data-page=alerts]'))">
+      <div class="ai-body">
+        <div class="ai-row">${bStatus(a.alert_type)} ${bStatus(a.alert_status)} <span style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">risk_score: ${a.risk_score}</span><span class="ai-time">${a.created_at}</span></div>
+        <div class="ai-desc">${a.alert_message.slice(0,100)}…</div>
+        <div class="ai-meta">alert_id: ${a.alert_id} · card_id: ${a.card_id} · user_id: ${a.user_id} (${a.user_name})</div>
+      </div>
+    </div>`).join('');
+  // Bar chart — transaction amounts by group
+  const groups=[
+    {label:'Normal',vals:[120.5,75,15,210],color:'rgba(15,111,255,0.4)'},
+    {label:'Rule1',vals:[350,4800],color:'var(--danger)'},
+    {label:'Rule2',vals:[2950,2980,2940,2970,2960],color:'var(--warn)'},
+    {label:'Rule3',vals:[15000,9500],color:'rgba(15,111,255,0.6)'},
+  ];
+  const allVals=[120.5,75,15,210,350,4800,2950,2980,2940,2970,2960,15000,9500];
+  const mx=Math.max(...allVals);
+  document.getElementById('barChart').innerHTML=allVals.map((v,i)=>{
+    const g=i<4?groups[0]:i<6?groups[1]:i<11?groups[2]:groups[3];
+    return`<div class="bar" style="height:${Math.max((v/mx*100),2)}%;background:${g.color}"><span class="bar-val">$${v>999?(v/1000).toFixed(1)+'k':v}</span></div>`;
+  }).join('');
+}
+
+/* ── Navigation ── */
+const PT={
+  dashboard:'Dashboard <span>Overview</span>',transactions:'Transactions <span>Monitor</span>',
+  alerts:'Fraud <span>Alerts</span>',audit:'Transaction <span>Audit Log</span>',
+  users:'Users <span>Table</span>',cards:'Cards <span>Registry</span>',
+  merchants:'Merchants <span>Registry</span>',devices:'User <span>Devices</span>',
+  locations:'Known <span>Locations</span>',auth:'Authentication <span>Table</span>',
+  'auth-log':'Auth <span>Audit Log</span>',reports:'Compliance <span>Reports</span>',
+};
+const AT={
+  dashboard:'Export',transactions:'Add Transaction',alerts:'Acknowledge All',audit:'Add Log',
+  users:'Add User',cards:'Issue Card',merchants:'Add Merchant',devices:'Register Device',
+  locations:'Add Location',auth:'Add Employee','auth-log':'Export Log',reports:'Generate Report',
+};
+function nav(el){
+  const pg=typeof el==='string'?el:el.dataset.page;
+  const elN=typeof el==='string'?document.querySelector(`[data-page=${pg}]`):el;
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  if(elN)elN.classList.add('active');
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('active'));
+  const section=document.getElementById(`pg-${pg}`);
+  if(section)section.classList.add('active');
+  document.getElementById('pgTitle').innerHTML=PT[pg]||pg;
+  document.getElementById('addTxt').textContent=AT[pg]||'New';
+}
+
+/* ── Detail modal ── */
+function showDet(type,id){
+  const maps={txn:TXNS,alert:ALERTS,user:USERS,card:CARDS,merchant:MERCHANTS,device:DEVICES,auth:AUTH};
+  const idKey={txn:'tid',alert:'alert_id',user:'user_id',card:'card_id',merchant:'merchant_id',device:'device_id',auth:'auth_id'};
+  const rec=maps[type]?.find(r=>r[idKey[type]]==id);
+  if(!rec)return;
+  document.getElementById('detTitle').textContent=`${type.toUpperCase()} · ID ${id}`;
+  const apiMap={txn:'/api/transactions',alert:'/api/alerts',user:'/api/users',card:'/api/cards',merchant:'/api/merchants',device:'/api/devices',auth:'/api/authentication'};
+  document.getElementById('detBody').innerHTML=`
+    <div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:14px;padding:6px 10px;background:var(--accent-glow);border-radius:4px">Flask endpoint: GET ${apiMap[type]}/${id}</div>
+    <div class="dg">${Object.entries(rec).map(([k,v])=>`<div class="di"><label>${k}</label><span class="mo">${v??'NULL'}</span></div>`).join('')}</div>
+    <div class="fa"><button class="btn-c" onclick="closeM('detModal')">Close</button><button class="btn-s" onclick="closeM('detModal')">PUT ${apiMap[type]}/${id}</button></div>`;
+  document.getElementById('detModal').classList.add('open');
+}
+
+/* ── Add modal ── */
+const FORMS={
+  transactions:`<div class="fg">
+    <div class="ff"><label>card_id (FK → cards)</label><input type="number" placeholder="1–6"/></div>
+    <div class="ff"><label>merchant_id (FK → merchants)</label><input type="number" placeholder="1–8"/></div>
+    <div class="ff"><label>user_id (FK → users)</label><input type="number" placeholder="1–6"/></div>
+    <div class="ff"><label>transaction_amount</label><input type="number" placeholder="0.00"/></div>
+    <div class="ff"><label>currency_code</label><input type="text" value="USD"/></div>
+    <div class="ff"><label>merchant_country (ISO-2)</label><input type="text" placeholder="US"/></div>
+    <div class="ff"><label>merchant_mcc</label><input type="text" placeholder="5942"/></div>
+    <div class="ff"><label>transaction_status</label><select><option>completed</option><option>pending</option><option>declined</option><option>reversed</option></select></div>
+    <div class="ff"><label>is_online</label><select><option value="1">1 (online)</option><option value="0">0 (in-store)</option></select></div>
+    <div class="ff"><label>device_id</label><input type="text" placeholder="DEV-IPHONE-001"/></div>
+    <div class="ff"><label>ip_address</label><input type="text" placeholder="192.168.1.x"/></div>
+    <div class="ff"><label>latitude</label><input type="number" placeholder="32.5252"/></div>
+    <div class="ff"><label>longitude</label><input type="number" placeholder="-93.7502"/></div>
+  </div>`,
+  users:`<div class="fg">
+    <div class="ff"><label>first_name</label><input type="text"/></div>
+    <div class="ff"><label>last_name</label><input type="text"/></div>
+    <div class="ff"><label>email (UNIQUE)</label><input type="email"/></div>
+    <div class="ff"><label>phone</label><input type="text"/></div>
+    <div class="ff"><label>country_iso_code</label><input type="text" value="US" maxlength="2"/></div>
+    <div class="ff"><label>registration_ip_address</label><input type="text"/></div>
+    <div class="ff"><label>account_status</label><select><option>active</option><option>suspended</option><option>closed</option></select></div>
+    <div class="ff"><label>risk_profile</label><select><option>low</option><option>medium</option><option>high</option></select></div>
+  </div>`,
+  cards:`<div class="fg">
+    <div class="ff"><label>user_id (FK → users)</label><input type="number" placeholder="1–6"/></div>
+    <div class="ff"><label>card_type</label><select><option>credit</option><option>debit</option><option>prepaid</option></select></div>
+    <div class="ff"><label>last_four_digits</label><input type="text" maxlength="4" placeholder="1234"/></div>
+    <div class="ff"><label>expiry_date</label><input type="date"/></div>
+    <div class="ff"><label>daily_limit</label><input type="number" placeholder="5000.00"/></div>
+    <div class="ff"><label>monthly_limit</label><input type="number" placeholder="20000.00"/></div>
+    <div class="ff"><label>card_status</label><select><option>active</option><option>blocked</option><option>expired</option></select></div>
+  </div>`,
+  merchants:`<div class="fg">
+    <div class="ff"><label>merchant_name</label><input type="text"/></div>
+    <div class="ff"><label>merchant_category_code</label><input type="text" placeholder="5942"/></div>
+    <div class="ff"><label>mcc_description</label><input type="text"/></div>
+    <div class="ff"><label>country_iso_code</label><input type="text" value="US" maxlength="2"/></div>
+    <div class="ff"><label>risk_score (0.00–1.00)</label><input type="number" step="0.01" min="0" max="1" placeholder="0.50"/></div>
+    <div class="ff"><label>is_blacklisted</label><select><option value="0">0 — No</option><option value="1">1 — Yes</option></select></div>
+  </div>`,
+  auth:`<div class="fg">
+    <div class="ff"><label>username (UNIQUE)</label><input type="text"/></div>
+    <div class="ff"><label>email (UNIQUE)</label><input type="email" placeholder="user@bfds.bank"/></div>
+    <div class="ff"><label>phone</label><input type="text"/></div>
+    <div class="ff"><label>role</label><select><option>super_admin</option><option>compliance_officer</option><option>bank_employee</option></select></div>
+    <div class="ff"><label>mfa_enabled</label><select><option value="0">0 — Disabled</option><option value="1">1 — Enabled</option></select></div>
+    <div class="ff"><label>must_change_password</label><select><option value="1">1 — Yes (first login)</option><option value="0">0 — No</option></select></div>
+    <div class="ff full"><label>password (will be bcrypt hashed by Flask)</label><input type="password" placeholder="Min 12 chars"/></div>
+  </div>`,
+};
+function openAdd(){
+  const pg=document.querySelector('.ni.active')?.dataset.page||'dashboard';
+  document.getElementById('addTitle').textContent=AT[pg]||'Add Record';
+  const form=FORMS[pg]||`<p style="font-size:13px;color:var(--text-muted)">Use Flask API directly for this module.<br/><span style="font-family:var(--mono);font-size:11px;color:var(--accent)">POST /api/${pg}</span></p>`;
+  document.getElementById('addBody').innerHTML=form+`<div class="fa"><button class="btn-c" onclick="closeM('addModal')">Cancel</button><button class="btn-s" onclick="saveRec('${pg}')">POST /api/${pg}</button></div>`;
+  document.getElementById('addModal').classList.add('open');
+}
+async function saveRec(pg){
+  const token=sessionStorage.getItem('bfds_token');
+  const headers={'Content-Type':'application/json'};
+  if(token) headers['Authorization']=`Bearer ${token}`;
+  
+  // Collect form data based on page type
+  let data={};
+  const inputs=document.querySelectorAll('#addBody input, #addBody select');
+  
+  if(pg==='users'){
+    const allInputs=Array.from(inputs);
+    const firstName=allInputs.find(i=>i.previousElementSibling?.textContent.includes('first_name'))?.value;
+    const lastName=allInputs.find(i=>i.previousElementSibling?.textContent.includes('last_name'))?.value;
+    const email=allInputs.find(i=>i.previousElementSibling?.textContent.includes('email'))?.value;
+    const phone=allInputs.find(i=>i.previousElementSibling?.textContent.includes('phone'))?.value;
+    const country=allInputs.find(i=>i.previousElementSibling?.textContent.includes('country'))?.value;
+    const ip=allInputs.find(i=>i.previousElementSibling?.textContent.includes('registration'))?.value;
+    const status=allInputs.find(i=>i.previousElementSibling?.textContent.includes('account_status'))?.value;
+    const risk=allInputs.find(i=>i.previousElementSibling?.textContent.includes('risk_profile'))?.value;
+    
+    data={
+      first_name: firstName||'',
+      last_name: lastName||'',
+      email: email||'',
+      phone: phone||'',
+      country_iso_code: country||'US',
+      registration_ip_address: ip||'127.0.0.1',
+      account_status: status||'active',
+      risk_profile: risk||'low'
+    };
+  }else if(pg==='cards'){
+    const allInputs=Array.from(inputs);
+    const userId=allInputs.find(i=>i.previousElementSibling?.textContent.includes('user_id'))?.value;
+    const cardType=allInputs.find(i=>i.tagName==='SELECT')?.value;
+    const lastFour=allInputs.find(i=>i.previousElementSibling?.textContent.includes('last_four'))?.value;
+    const expiry=allInputs.find(i=>i.previousElementSibling?.textContent.includes('expiry'))?.value;
+    const daily=allInputs.find(i=>i.previousElementSibling?.textContent.includes('daily'))?.value;
+    const monthly=allInputs.find(i=>i.previousElementSibling?.textContent.includes('monthly'))?.value;
+    
+    data={
+      user_id: userId||'1',
+      card_type: cardType||'debit',
+      last_four_digits: lastFour||'0000',
+      expiry_date: expiry||'2027-12-31',
+      daily_limit: daily||'5000',
+      monthly_limit: monthly||'20000'
+    };
+  }else if(pg==='merchants'){
+    const allInputs=Array.from(inputs);
+    const name=allInputs.find(i=>i.previousElementSibling?.textContent.includes('merchant_name'))?.value;
+    const mcc=allInputs.find(i=>i.previousElementSibling?.textContent.includes('merchant_category'))?.value;
+    const desc=allInputs.find(i=>i.previousElementSibling?.textContent.includes('mcc_description'))?.value;
+    const country=allInputs.find(i=>i.previousElementSibling?.textContent.includes('country'))?.value;
+    const risk=allInputs.find(i=>i.previousElementSibling?.textContent.includes('risk_score'))?.value;
+    const blacklisted=allInputs.find(i=>i.tagName==='SELECT')?.value;
+    
+    data={
+      merchant_name: name||'',
+      merchant_category_code: mcc||'5942',
+      mcc_description: desc||'',
+      country_iso_code: country||'US',
+      risk_score: risk||'0.5',
+      is_blacklisted: blacklisted||'0'
+    };
+  }else if(pg==='auth'){
+    const allInputs=Array.from(inputs);
+    const username=allInputs.find(i=>i.previousElementSibling?.textContent.includes('username'))?.value;
+    const email=allInputs.find(i=>i.previousElementSibling?.textContent.includes('email'))?.value;
+    const phone=allInputs.find(i=>i.previousElementSibling?.textContent.includes('phone'))?.value;
+    const role=allInputs.find(i=>i.previousElementSibling?.textContent.includes('role'))?.value;
+    const mfa=allInputs.filter(i=>i.tagName==='SELECT')[0]?.value;
+    const changePwd=allInputs.filter(i=>i.tagName==='SELECT')[1]?.value;
+    const password=allInputs.find(i=>i.type==='password')?.value;
+    
+    data={
+      username: username||'',
+      email: email||'',
+      phone: phone||'',
+      role: role||'bank_employee',
+      mfa_enabled: mfa||'0',
+      must_change_password: changePwd||'1',
+      password: password||''
+    };
+  }else if(pg==='devices'){
+    const allInputs=Array.from(inputs);
+    const deviceId=allInputs.find(i=>i.previousElementSibling?.textContent.includes('device_id'))?.value;
+    const userId=allInputs.find(i=>i.previousElementSibling?.textContent.includes('user_id'))?.value;
+    const devType=allInputs.find(i=>i.tagName==='SELECT')?.value;
+    const devName=allInputs.find(i=>i.previousElementSibling?.textContent.includes('device_name'))?.value;
+    const os=allInputs.find(i=>i.previousElementSibling?.textContent.includes('os_type'))?.value;
+    
+    data={
+      device_id: deviceId||'',
+      user_id: userId||'1',
+      device_type: devType||'mobile',
+      device_name: devName||'',
+      os_type: os||'iOS'
+    };
+  }else if(pg==='locations'){
+    const allInputs=Array.from(inputs);
+    const userId=allInputs.find(i=>i.previousElementSibling?.textContent.includes('user_id'))?.value;
+    const city=allInputs.find(i=>i.previousElementSibling?.textContent.includes('city'))?.value;
+    const country=allInputs.find(i=>i.previousElementSibling?.textContent.includes('country'))?.value;
+    const lat=allInputs.find(i=>i.previousElementSibling?.textContent.includes('latitude'))?.value;
+    const lon=allInputs.find(i=>i.previousElementSibling?.textContent.includes('longitude'))?.value;
+    
+    data={
+      user_id: userId||'1',
+      city: city||'',
+      country_iso_code: country||'US',
+      latitude: lat||'0',
+      longitude: lon||'0'
+    };
+  }
+  
+  // Validate required fields
+  if(Object.keys(data).length===0){
+    alert('No data to save. Please fill in the form.');
+    return;
+  }
+  
+  // Map page names to API endpoints
+  const endpointMap={
+    'auth':'authentication',
+    'users':'users',
+    'cards':'cards',
+    'merchants':'merchants',
+    'devices':'devices',
+    'locations':'locations'
+  };
+  const endpoint=endpointMap[pg]||pg;
+  
+  try{
+    const res=await fetch(`/api/${endpoint}`,{
+      method:'POST',
+      headers,
+      body:JSON.stringify(data)
+    });
+    const result=await res.json();
+    if(res.ok){
+      alert('Record created successfully');
+      closeM('addModal');
+      // Reload data
+      initDashboardData();
+    }else{
+      alert('Error: '+result.error);
+    }
+  }catch(e){
+    alert('Failed to save: '+e.message);
+  }
+}
+
+/* ── Reports modal ── */
+function runReport(type){
+  document.getElementById('detTitle').textContent='Generating Report…';
+  document.getElementById('detBody').innerHTML=`
+    <div style="padding:24px 0;text-align:center">
+      <div style="width:24px;height:24px;border:2px solid rgba(255,255,255,0.2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;margin:0 auto 14px"></div>
+      <p style="font-family:var(--mono);font-size:12px;color:var(--text-muted)">Calling Flask: GET /api/reports/${type}<br/>Executing Script 3 query on bank_fraud_detection_db…</p>
+    </div><div class="fa"><button class="btn-c" onclick="closeM('detModal')">Cancel</button></div>`;
+  document.getElementById('detModal').classList.add('open');
+  setTimeout(()=>{
+    document.getElementById('detTitle').textContent='Report Ready — '+type;
+    document.getElementById('detBody').innerHTML=`
+      <div style="font-family:var(--mono);font-size:10px;color:var(--ok);margin-bottom:14px;padding:6px 10px;background:rgba(0,217,126,0.06);border-radius:4px">Flask endpoint: GET /api/reports/${type} → 200 OK</div>
+      <div class="dg">
+        <div class="di"><label>report_type</label><span>${type}</span></div>
+        <div class="di"><label>generated_at</label><span class="mo">${new Date().toUTCString().slice(0,25)}</span></div>
+        <div class="di"><label>database</label><span class="mo">bank_fraud_detection_db</span></div>
+        <div class="di"><label>records_returned</label><span class="mo">${Math.floor(Math.random()*20)+5}</span></div>
+        <div class="di full"><label>sql_script</label><span class="mo">Script 3 / Section ${type.includes('rule1')?'B':type.includes('rule2')?'C':type.includes('rule3')?'D':type.includes('compliance')?'E2':type.includes('alert')?'F1':'F2'}</span></div>
+      </div>
+      <div class="fa"><button class="btn-c" onclick="closeM('detModal')">Close</button><button class="btn-s">↓ Download PDF</button></div>`;
+  },1600);
+}
+
+/* ── Modal helpers ── */
+function closeM(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open')}));
+
+function refreshData(){
+  // Flask: GET /api/dashboard/summary
+  document.getElementById('pgTitle').innerHTML+=' <span style="font-family:var(--mono);font-size:11px;color:var(--ok)">↺ refreshed</span>';
+  setTimeout(()=>nav(document.querySelector('.ni.active')),1200);
+}
+
+/* ── Load data from API ── */
+async function loadFromAPI(endpoint){
+  const token=sessionStorage.getItem('bfds_token');
+  const headers={'Content-Type':'application/json'};
+  if(token) headers['Authorization']=`Bearer ${token}`;
+  const res=await fetch(endpoint,{headers});
+  if(!res.ok) throw new Error(`API error: ${res.status}`);
+  return await res.json();
+}
+
+async function initDashboardData(){
+  try{
+    // Load all data from database
+    const [users, cards, merchants, transactions, alerts, audit, devices, locs, auth, aal, summary]=await Promise.all([
+      loadFromAPI('/api/users'),
+      loadFromAPI('/api/cards'),
+      loadFromAPI('/api/merchants'),
+      loadFromAPI('/api/transactions'),
+      loadFromAPI('/api/alerts'),
+      loadFromAPI('/api/transactions/audit-log'),
+      loadFromAPI('/api/devices'),
+      loadFromAPI('/api/locations'),
+      loadFromAPI('/api/authentication'),
+      loadFromAPI('/api/auth/audit-log'),
+      loadFromAPI('/api/dashboard/summary')
+    ]);
+
+    // Map API responses to match frontend structure
+    window.USERS=users.map(u=>({
+      user_id:u.user_id,
+      first_name:u.first_name,
+      last_name:u.last_name,
+      email:u.email,
+      phone:u.phone,
+      country_iso_code:u.country_iso_code,
+      risk_profile:u.risk_profile,
+      account_status:u.account_status,
+      account_created_at:u.account_created_at?.split('T')[0],
+      registration_ip_address:u.registration_ip_address
+    }));
+
+    window.CARDS=cards.map(c=>({
+      card_id:c.card_id,
+      user_id:c.user_id,
+      name:c.cardholder_name,
+      card_type:c.card_type,
+      last_four_digits:c.last_four_digits,
+      card_status:c.card_status,
+      expiry_date:c.expiry_date?.split('T')[0],
+      issued_date:c.issued_date?.split('T')[0],
+      daily_limit:c.daily_limit,
+      monthly_limit:c.monthly_limit,
+      reported_lost_at:c.reported_lost_at?.split('T')[0]
+    }));
+
+    window.MERCHANTS=merchants;
+
+    window.TXNS=transactions.map(t=>({
+      tid:t.transaction_id,
+      uid:t.user_id,
+      cid:t.card_id,
+      mid:t.merchant_id,
+      merchant:t.merchant_name,
+      amount:t.transaction_amount,
+      cur:t.currency_code,
+      mc:t.merchant_country,
+      cc:t.customer_country,
+      mcc:t.merchant_mcc,
+      status:t.transaction_status,
+      online:t.is_online?1:0,
+      device:t.device_id,
+      ip:t.ip_address,
+      lat:t.latitude,
+      lon:t.longitude,
+      ts:t.transaction_timestamp,
+      rule:'—'
+    }));
+
+    window.ALERTS=alerts.map(a=>({
+      alert_id:a.alert_id,
+      transaction_id:a.transaction_id,
+      card_id:a.card_id,
+      user_id:a.user_id,
+      user_name:a.user_name,
+      alert_type:a.alert_type,
+      risk_score:a.risk_score,
+      alert_message:a.alert_message,
+      alert_status:a.alert_status,
+      created_at:a.created_at?.split('T')[0],
+      resolved_at:a.resolved_at?.split('T')[0]
+    }));
+
+    window.AUDIT=audit.map(a=>({
+      audit_id:a.audit_id,
+      transaction_id:a.transaction_id,
+      previous_status:a.previous_status,
+      new_status:a.new_status,
+      changed_by:a.changed_by,
+      changed_at:a.changed_at?.split('T')[0],
+      change_reason:a.change_reason
+    }));
+
+    window.DEVICES=devices.map(d=>({
+      device_id:d.device_id,
+      user_id:d.user_id,
+      name:d.user_name,
+      device_type:d.device_type,
+      device_name:d.device_name,
+      os_type:d.os_type,
+      first_seen:d.first_seen?.split('T')[0],
+      last_seen:d.last_seen?.split('T')[0],
+      is_trusted:d.is_trusted
+    }));
+
+    window.LOCS=locs.map(l=>({
+      location_id:l.location_id,
+      user_id:l.user_id,
+      name:l.user_name,
+      city:l.city,
+      country_iso_code:l.country_iso_code,
+      latitude:l.latitude,
+      longitude:l.longitude,
+      frequency_count:l.frequency_count,
+      last_transaction_at:l.last_transaction_at?.split('T')[0]
+    }));
+
+    window.AUTH=auth;
+
+    window.AAL=aal;
+
+    // Update dashboard stats
+    if(summary){
+      document.querySelector('.sc:nth-child(1) .sv').textContent=summary.total_transactions||0;
+      document.querySelector('.sc:nth-child(2) .sv').textContent=summary.open_alerts||0;
+      document.querySelector('.sc:nth-child(3) .sv').textContent=summary.active_users||0;
+      document.querySelector('.sc:nth-child(4) .sv').textContent=summary.blacklisted_merchants||0;
+      
+      // Update subtitles with dynamic data
+      document.querySelector('.sc:nth-child(2) .st').textContent=`${summary.open_alerts||0} open · ${summary.total_alerts||0} total`;
+      document.querySelector('.sc:nth-child(3) .st').textContent=`${summary.active_users||0} active · ${summary.total_users||0} total`;
+    }
+
+    // Update alerts by type chart with fetched data
+    if(alerts && alerts.length > 0){
+      const typeCounts = {
+        impossible_travel: 0,
+        structuring_aml: 0,
+        blacklisted_merchant: 0,
+        high_risk_mcc: 0
+      };
+      let maxRiskScore = 0;
+      let openAlerts = 0;
+
+      alerts.forEach(alert => {
+        if(typeCounts.hasOwnProperty(alert.alert_type)){
+          typeCounts[alert.alert_type]++;
+        }
+        if(alert.risk_score > maxRiskScore){
+          maxRiskScore = alert.risk_score;
+        }
+        if(alert.alert_status === 'open'){
+          openAlerts++;
+        }
+      });
+
+      const totalCount = Object.values(typeCounts).reduce((a, b) => a + b, 0) || 1;
+
+      // Update counts and bar widths
+      document.getElementById('count-impossible_travel').textContent = typeCounts.impossible_travel;
+      document.getElementById('bar-impossible_travel').style.width = totalCount > 0 ? `${(typeCounts.impossible_travel / totalCount) * 100}%` : '0%';
+
+      document.getElementById('count-structuring_aml').textContent = typeCounts.structuring_aml;
+      document.getElementById('bar-structuring_aml').style.width = totalCount > 0 ? `${(typeCounts.structuring_aml / totalCount) * 100}%` : '0%';
+
+      document.getElementById('count-blacklisted_merchant').textContent = typeCounts.blacklisted_merchant;
+      document.getElementById('bar-blacklisted_merchant').style.width = totalCount > 0 ? `${(typeCounts.blacklisted_merchant / totalCount) * 100}%` : '0%';
+
+      document.getElementById('count-high_risk_mcc').textContent = typeCounts.high_risk_mcc;
+      document.getElementById('bar-high_risk_mcc').style.width = totalCount > 0 ? `${(typeCounts.high_risk_mcc / totalCount) * 100}%` : '0%';
+
+      // Update max risk score and open alerts
+      document.getElementById('max-risk-score').textContent = maxRiskScore > 0 ? `max ${maxRiskScore.toFixed(2)}` : '-';
+      document.getElementById('count-open-alerts').textContent = openAlerts;
+    }
+
+    initTables();
+    initDash();
+    
+    // Apply role-based navigation filtering
+    applyRoleBasedAccess();
+  }catch(e){
+    console.error('Failed to load data from API:', e);
+    alert('Failed to load data from database. Check console for details.');
+  }
+}
+
+/* ── Init ── */
+initDashboardData();
+</script>
+</body>
+</html>
