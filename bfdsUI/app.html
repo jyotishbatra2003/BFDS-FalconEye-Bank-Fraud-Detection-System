@@ -908,6 +908,39 @@ async function saveRec(pg){
       risk_score: risk||'0.5',
       is_blacklisted: blacklisted||'0'
     };
+  }else if(pg==='transactions'){
+    const allInputs=Array.from(inputs);
+    const cardId=allInputs.find(i=>i.previousElementSibling?.textContent.includes('card_id'))?.value;
+    const merchantId=allInputs.find(i=>i.previousElementSibling?.textContent.includes('merchant_id'))?.value;
+    const userId=allInputs.find(i=>i.previousElementSibling?.textContent.includes('user_id'))?.value;
+    const amount=allInputs.find(i=>i.previousElementSibling?.textContent.includes('transaction_amount'))?.value;
+    const currency=allInputs.find(i=>i.previousElementSibling?.textContent.includes('currency_code'))?.value;
+    const merchantCountry=allInputs.find(i=>i.previousElementSibling?.textContent.includes('merchant_country'))?.value;
+    const customerCountry=allInputs.find(i=>i.previousElementSibling?.textContent.includes('customer_country'))?.value;
+    const mcc=allInputs.find(i=>i.previousElementSibling?.textContent.includes('merchant_mcc'))?.value;
+    const status=allInputs.filter(i=>i.tagName==='SELECT')[0]?.value;
+    const isOnline=allInputs.filter(i=>i.tagName==='SELECT')[1]?.value;
+    const deviceId=allInputs.find(i=>i.previousElementSibling?.textContent.includes('device_id'))?.value;
+    const ipAddress=allInputs.find(i=>i.previousElementSibling?.textContent.includes('ip_address'))?.value;
+    const latitude=allInputs.find(i=>i.previousElementSibling?.textContent.includes('latitude'))?.value;
+    const longitude=allInputs.find(i=>i.previousElementSibling?.textContent.includes('longitude'))?.value;
+
+    data={
+      card_id: cardId||'1',
+      merchant_id: merchantId||'1',
+      user_id: userId||'1',
+      transaction_amount: amount||'0',
+      currency_code: currency||'USD',
+      merchant_country: merchantCountry||'US',
+      customer_country: customerCountry||'US',
+      merchant_mcc: mcc||'',
+      transaction_status: status||'completed',
+      is_online: isOnline||'1',
+      device_id: deviceId||'',
+      ip_address: ipAddress||'',
+      latitude: latitude||'',
+      longitude: longitude||''
+    };
   }else if(pg==='auth'){
     const allInputs=Array.from(inputs);
     const username=allInputs.find(i=>i.previousElementSibling?.textContent.includes('username'))?.value;
@@ -917,7 +950,7 @@ async function saveRec(pg){
     const mfa=allInputs.filter(i=>i.tagName==='SELECT')[0]?.value;
     const changePwd=allInputs.filter(i=>i.tagName==='SELECT')[1]?.value;
     const password=allInputs.find(i=>i.type==='password')?.value;
-    
+
     data={
       username: username||'',
       email: email||'',

@@ -395,6 +395,47 @@ def get_transactions():
     return jsonify(to_json(rows))
 
 
+@app.post("/api/transactions")
+def create_transaction():
+    data = request.get_json()
+    required = ["card_id", "merchant_id", "user_id", "transaction_amount"]
+    for field in required:
+        if field not in data or data[field] is None or data[field] == "":
+            return jsonify({"error": f"Missing required field: {field}"}), 400
+    
+    try:
+        execute(
+            """
+            INSERT INTO transactions (card_id, merchant_id, user_id, transaction_amount, 
+                                      currency_code, transaction_timestamp, merchant_country, 
+                                      customer_country, merchant_mcc, transaction_status, 
+                                      is_online, device_id, ip_address, latitude, longitude)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                data["card_id"],
+                data["merchant_id"],
+                data["user_id"],
+                data["transaction_amount"],
+                data.get("currency_code", "USD"),
+                data.get("transaction_timestamp", datetime.datetime.utcnow()),
+                data.get("merchant_country"),
+                data.get("customer_country"),
+                data.get("merchant_mcc"),
+                data.get("transaction_status", "completed"),
+                1 if data.get("is_online") else 0 if data.get("is_online") is not None else None,
+                data.get("device_id"),
+                data.get("ip_address"),
+                data.get("latitude"),
+                data.get("longitude")
+            )
+        )
+        return jsonify({"success": True, "message": "Transaction created successfully"}), 201
+    except Exception as e:
+        log.error("Error creating transaction: %s", e)
+        return jsonify({"error": "Failed to create transaction", "detail": str(e)}), 500
+
+
 @app.get("/api/transactions/audit-log")
 def get_txn_audit():
     rows = query(
